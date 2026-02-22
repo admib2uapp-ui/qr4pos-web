@@ -1,15 +1,23 @@
 import { GlassCard } from "@/components/GlassCard";
 import { Logo } from "@/components/Logo";
-import { ArrowLeft, Lock, User } from "lucide-react";
-import React, { useState } from "react";
+import { ArrowLeft, Lock, Mail } from "lucide-react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const { t } = useTranslation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get("mode") === "signup") {
+      setIsSignUp(true);
+    }
+  }, [location]);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,12 +57,12 @@ export default function LoginPage() {
 
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
-              <label className="text-xs font-medium text-white/70 uppercase tracking-wider">{t("login.username_label")}</label>
+              <label className="text-xs font-medium text-white/70 uppercase tracking-wider">{t("login.email_label")}</label>
               <div className="relative">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
                 <input
-                  type="text"
-                  placeholder={t("login.username_placeholder")}
+                  type="email"
+                  placeholder={t("login.email_placeholder")}
                   className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-12 pr-4 text-white placeholder:text-white/20 focus:outline-none focus:border-[#00c6ff]/50 focus:bg-white/10 transition-all"
                   required
                 />
@@ -102,7 +110,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-4 rounded-xl bg-gradient-to-r from-[#0055FF] to-[#00AACC] text-white font-bold shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center"
+              className="w-full py-4 rounded-xl bg-gradient-to-r from-[#0055FF] to-[#00AACC] text-white font-bold shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center animate-gradient"
             >
               {loading ? (
                 <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />

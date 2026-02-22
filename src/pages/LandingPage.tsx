@@ -49,14 +49,20 @@ export default function LandingPage() {
             </p>
             <div className="flex flex-wrap gap-4">
               <Link
-                to="/login"
-                className="px-8 py-4 rounded-2xl bg-gradient-to-r from-[#0066FF] to-[#00BBEE] text-white font-bold text-lg shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 hover:scale-105 transition-all flex items-center gap-2"
+                to="/login?mode=signup"
+                className="px-8 py-4 rounded-2xl bg-gradient-to-r from-[#0066FF] to-[#00BBEE] text-white font-bold text-lg shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 hover:scale-105 transition-all flex items-center gap-2 animate-gradient"
               >
                 {t("hero.get_started")} <ArrowRight className="w-5 h-5" />
               </Link>
+              <Link
+                to="/login"
+                className="px-8 py-4 rounded-2xl bg-white/10 border border-white/20 text-white font-bold text-lg hover:bg-white/20 transition-all flex items-center gap-2 backdrop-blur-md"
+              >
+                {t("login.sign_in")}
+              </Link>
               <button
                 onClick={() => document.getElementById('download')?.scrollIntoView({ behavior: 'smooth' })}
-                className="px-8 py-4 rounded-2xl bg-white/10 border border-white/20 text-white font-bold text-lg hover:bg-white/20 transition-all flex items-center gap-2 backdrop-blur-md"
+                className="px-8 py-4 rounded-2xl bg-gradient-to-r from-[#66CC33] to-[#00AACC] text-white font-bold text-lg shadow-lg shadow-green-500/30 hover:shadow-green-500/50 hover:scale-105 transition-all flex items-center gap-2 animate-gradient"
               >
                 {t("hero.download_app")} <Download className="w-5 h-5" />
               </button>

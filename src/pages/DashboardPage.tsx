@@ -37,6 +37,19 @@ export default function DashboardPage() {
     window.open(url, '_blank');
   };
 
+  const handleHelpdeskShare = (e: React.MouseEvent, txn: typeof TRANSACTIONS[0]) => {
+    e.stopPropagation();
+    const helpdeskNumber = "94777123456"; // Example Helpdesk Number
+    const text = `Helpdesk Request: Issue with Transaction ${txn.id}. Amount: LKR ${txn.amount}. Please assist.`;
+    const url = `https://wa.me/${helpdeskNumber}?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+  };
+
+  const handleSubmitToHelpdesk = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    alert("Ticket submitted to Helpdesk database successfully!");
+  };
+
   return (
     <div className="min-h-screen bg-[#001a33] relative overflow-hidden font-sans">
       {/* Background */}
@@ -248,19 +261,35 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <div className="flex gap-3">
-                  <button 
-                    onClick={() => setDisputeTxn(null)}
-                    className="flex-1 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium transition-colors"
-                  >
-                    {t("dashboard.actions.close")}
-                  </button>
-                  <button 
-                    onClick={(e) => handleWhatsAppShare(e, disputeTxn, true)}
-                    className="flex-1 py-3 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold shadow-lg shadow-green-500/20 flex items-center justify-center gap-2"
-                  >
-                    <MessageCircle className="w-5 h-5" /> {t("dashboard.actions.submit_dispute")}
-                  </button>
+                <div className="flex flex-col gap-3">
+                  <div className="flex gap-3">
+                    <button 
+                      onClick={() => setDisputeTxn(null)}
+                      className="flex-1 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium transition-colors"
+                    >
+                      {t("dashboard.actions.close")}
+                    </button>
+                    <button 
+                      onClick={(e) => handleWhatsAppShare(e, disputeTxn, true)}
+                      className="flex-1 py-3 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold shadow-lg shadow-green-500/20 flex items-center justify-center gap-2"
+                    >
+                      <MessageCircle className="w-5 h-5" /> {t("dashboard.actions.share_whatsapp")}
+                    </button>
+                  </div>
+                  <div className="flex gap-3">
+                    <button 
+                      onClick={(e) => handleHelpdeskShare(e, disputeTxn)}
+                      className="flex-1 py-3 rounded-xl bg-[#00AACC] hover:bg-[#0099bb] text-white font-bold shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2"
+                    >
+                      <MessageCircle className="w-5 h-5" /> {t("dashboard.actions.helpdesk_whatsapp")}
+                    </button>
+                    <button 
+                      onClick={handleSubmitToHelpdesk}
+                      className="flex-1 py-3 rounded-xl bg-[#0055FF] hover:bg-[#0044cc] text-white font-bold shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2"
+                    >
+                      <Share2 className="w-5 h-5" /> {t("dashboard.actions.submit_helpdesk")}
+                    </button>
+                  </div>
                 </div>
               </GlassCard>
             </motion.div>
