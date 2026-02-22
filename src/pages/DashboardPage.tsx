@@ -167,7 +167,7 @@ export default function DashboardPage() {
     const failedCount = transactions.filter(t => t.status === 'failed').length;
     const cancelledCount = transactions.filter(t => t.status === 'cancelled').length;
     
-    doc.setFontSize(10);
+    doc.setFontSize(12);
     doc.setTextColor(60, 60, 60);
     doc.setFont('helvetica', 'bold');
     doc.text('Transaction Breakdown', 14, 105);
