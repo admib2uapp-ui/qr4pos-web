@@ -6,6 +6,8 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/context/AuthContext";
 import { supabase, Transaction } from "@/lib/supabase";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 export default function DashboardPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -19,7 +21,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const fetchTransactions = async () => {
-      if (!merchant?.id) return;
+      if (!merchant?.id) return
 
       setLoading(true);
       setError(null);
@@ -37,7 +39,7 @@ export default function DashboardPage() {
         } else {
           setTransactions(data || []);
         }
-      } catch (err) {
+      } catch {
         setError("Failed to load transactions");
       } finally {
         setLoading(false);
@@ -87,6 +89,160 @@ export default function DashboardPage() {
   const handleSubmitToHelpdesk = (e: React.MouseEvent) => {
     e.stopPropagation();
     alert("Ticket submitted to Helpdesk database successfully!");
+  };
+
+  const handleDownloadReport = () => {
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    
+    const primaryColor: [number, number, number] = [0, 85, 255];
+    const accentColor: [number, number, number] = [0, 170, 204];
+    const greenColor: [number, number, number] = [102, 204, 51];
+    
+    doc.setFillColor(...primaryColor);
+    doc.rect(0, 0, pageWidth, 45, 'F');
+    
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(24);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Transaction Report', 14, 20);
+    
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 30);
+    doc.text(`Merchant: ${merchant?.merchant_name || 'N/A'}`, 14, 38);
+    
+    doc.setTextColor(60, 60, 60);
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Summary', 14, 55);
+    
+    const summaryY = 62;
+    const boxWidth = 55;
+    const boxHeight = 25;
+    const boxGap = 10;
+    
+    doc.setFillColor(245, 247, 250);
+    doc.roundedRect(14, summaryY, boxWidth, boxHeight, 3, 3, 'F');
+    doc.setFillColor(245, 247, 250);
+    doc.roundedRect(14 + boxWidth + boxGap, summaryY, boxWidth, boxHeight, 3, 3, 'F');
+    doc.setFillColor(245, 247, 250);
+    doc.roundedRect(14 + (boxWidth + boxGap) * 2, summaryY, boxWidth, boxHeight, 3, 3, 'F');
+    
+    doc.setFontSize(8);
+    doc.setTextColor(120, 120, 120);
+    doc.text('Total Balance', 19, summaryY + 8);
+    doc.text("Today's Revenue", 19 + boxWidth + boxGap, summaryY + 8);
+    doc.text('Total Transactions', 19 + (boxWidth + boxGap) * 2, summaryY + 8);
+    
+    doc.setFontSize(12);
+    doc.setTextColor(...primaryColor);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`LKR ${totalBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })}`, 19, summaryY + 18);
+    
+    doc.setTextColor(...greenColor);
+    doc.text(`LKR ${todayTotal.toLocaleString('en-US', { minimumFractionDigits: 0 })}`, 19 + boxWidth + boxGap, summaryY + 18);
+    
+    doc.setTextColor(...accentColor);
+    doc.text(`${transactions.length}`, 19 + (boxWidth + boxGap) * 2, summaryY + 18);
+    
+    const completedCount = transactions.filter(t => t.status === 'completed').length;
+    const pendingCount = transactions.filter(t => t.status === 'pending').length;
+    const failedCount = transactions.filter(t => t.status === 'failed').length;
+    
+    doc.setFontSize(10);
+    doc.setTextColor(60, 60, 60);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Transaction Breakdown', 14, 100);
+    
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    
+    doc.setFillColor(102, 204, 51);
+    doc.circle(19, 110, 2, 'F');
+    doc.setTextColor(60, 60, 60);
+    doc.text(`Completed: ${completedCount}`, 24, 111);
+    
+    doc.setFillColor(251, 146, 60);
+    doc.circle(70, 110, 2, 'F');
+    doc.text(`Pending: ${pendingCount}`, 75, 111);
+    
+    doc.setFillColor(239, 68, 68);
+    doc.circle(120, 110, 2, 'F');
+    doc.text(`Failed: ${failedCount}`, 125, 111);
+    
+    const tableData = filteredTransactions.map(txn => [
+      txn.reference_no,
+      new Date(txn.created_at).toLocaleDateString(),
+      new Date(txn.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      txn.status.charAt(0).toUpperCase() + txn.status.slice(1),
+      txn.tag || '-',
+      `LKR ${Number(txn.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+    ]);
+    
+    autoTable(doc, {
+      startY: 120,
+      head: [['Reference', 'Date', 'Time', 'Status', 'Tag', 'Amount']],
+      body: tableData,
+      theme: 'striped',
+      headStyles: {
+        fillColor: primaryColor,
+        textColor: 255,
+        fontStyle: 'bold',
+        fontSize: 9,
+        halign: 'center',
+      },
+      bodyStyles: {
+        fontSize: 8,
+        textColor: 60,
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
+      },
+      columnStyles: {
+        0: { cellWidth: 35, halign: 'left' },
+        1: { cellWidth: 25, halign: 'center' },
+        2: { cellWidth: 20, halign: 'center' },
+        3: { cellWidth: 25, halign: 'center' },
+        4: { cellWidth: 20, halign: 'center' },
+        5: { cellWidth: 35, halign: 'right' },
+      },
+      margin: { left: 14, right: 14 },
+      didParseCell: (data) => {
+        if (data.column.index === 3 && data.section === 'body') {
+          const status = data.cell.raw as string;
+          if (status === 'Completed') {
+            data.cell.styles.textColor = [34, 197, 94];
+            data.cell.styles.fontStyle = 'bold';
+          } else if (status === 'Pending') {
+            data.cell.styles.textColor = [249, 115, 22];
+            data.cell.styles.fontStyle = 'bold';
+          } else if (status === 'Failed' || status === 'Cancelled') {
+            data.cell.styles.textColor = [239, 68, 68];
+            data.cell.styles.fontStyle = 'bold';
+          }
+        }
+        if (data.column.index === 5 && data.section === 'body') {
+          data.cell.styles.fontStyle = 'bold';
+        }
+      },
+    });
+    
+    const pageCount = doc.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(150, 150, 150);
+      doc.text(
+        `Page ${i} of ${pageCount} | QR POS Soundbox Report`,
+        pageWidth / 2,
+        doc.internal.pageSize.getHeight() - 10,
+        { align: 'center' }
+      );
+    }
+    
+    const fileName = `transaction-report-${new Date().toISOString().split('T')[0]}.pdf`;
+    doc.save(fileName);
   };
 
   const getStatusText = (status: Transaction['status']) => {
@@ -176,7 +332,7 @@ export default function DashboardPage() {
             {/* Quick Actions */}
             <GlassCard className="p-8 flex flex-col justify-center gap-4">
               <h3 className="text-white font-bold text-lg mb-2">{t("dashboard.quick_actions")}</h3>
-              <button className="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white font-medium transition-colors flex items-center justify-center gap-2">
+              <button onClick={handleDownloadReport} className="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white font-medium transition-colors flex items-center justify-center gap-2">
                 <Download className="w-4 h-4" /> {t("dashboard.download_report")}
               </button>
               <button className="w-full py-3 rounded-xl bg-[#0055FF] hover:bg-[#0044cc] text-white font-medium transition-colors shadow-lg shadow-blue-500/20">

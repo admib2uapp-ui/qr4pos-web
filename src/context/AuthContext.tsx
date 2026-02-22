@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, ReactNode, useRef } from 'react'
 import { User, Session, AuthError } from '@supabase/supabase-js'
 import { supabase, Merchant } from '@/lib/supabase'
 
@@ -8,6 +8,7 @@ type AuthContextType = {
   merchant: Merchant | null
   loading: boolean
   merchantLoading: boolean
+  authError: string | null
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>
   signUp: (email: string, password: string) => Promise<{ error: AuthError | null }>
   signOut: () => Promise<void>
@@ -22,9 +23,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [merchant, setMerchant] = useState<Merchant | null>(null)
   const [loading, setLoading] = useState(true)
   const [merchantLoading, setMerchantLoading] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
+  const merchantRef = useRef<Merchant | null>(null)
 
   const fetchMerchant = async (userId: string) => {
+    if (!supabase) return
+    
+    if (merchantRef.current && merchantRef.current.user_id === userId) return
+    
     setMerchantLoading(true)
+    
     try {
       const { data, error } = await supabase
         .from('merchants')
@@ -33,14 +41,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .single()
       
       if (error) {
-        console.error('Error fetching merchant:', error)
         setMerchant(null)
+        merchantRef.current = null
       } else {
         setMerchant(data)
+        merchantRef.current = data
       }
-    } catch (err) {
-      console.error('Error fetching merchant:', err)
+    } catch {
       setMerchant(null)
+      merchantRef.current = null
     } finally {
       setMerchantLoading(false)
     }
@@ -48,25 +57,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshMerchant = async () => {
     if (user?.id) {
+      merchantRef.current = null
       await fetchMerchant(user.id)
     }
   }
 
   useEffect(() => {
     const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      setSession(session)
-      setUser(session?.user ?? null)
-      setLoading(false)
+      if (!supabase) {
+        setAuthError('Supabase not configured. Please check environment variables.')
+        setLoading(false)
+        return
+      }
       
-      if (session?.user) {
-        await fetchMerchant(session.user.id)
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession()
+        if (error) {
+          setAuthError(error.message)
+        }
+        setSession(session)
+        setUser(session?.user ?? null)
+        setLoading(false)
+        
+        if (session?.user) {
+          await fetchMerchant(session.user.id)
+        }
+      } catch {
+        setAuthError('Failed to initialize authentication')
+        setLoading(false)
       }
     }
 
     getSession()
 
+    if (!supabase) return
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (_event === 'INITIAL_SESSION') return
+      if (_event === 'SIGNED_IN' && merchantRef.current) return
+      
       setSession(session)
       setUser(session?.user ?? null)
       setLoading(false)
@@ -75,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await fetchMerchant(session.user.id)
       } else {
         setMerchant(null)
+        merchantRef.current = null
       }
     })
 
@@ -82,18 +112,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signIn = async (email: string, password: string) => {
+    if (!supabase) {
+      return { error: { message: 'Supabase not configured' } as AuthError }
+    }
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return { error }
   }
 
   const signUp = async (email: string, password: string) => {
+    if (!supabase) {
+      return { error: { message: 'Supabase not configured' } as AuthError }
+    }
     const { error } = await supabase.auth.signUp({ email, password })
     return { error }
   }
 
   const signOut = async () => {
-    await supabase.auth.signOut()
+    if (supabase) {
+      await supabase.auth.signOut()
+    }
     setMerchant(null)
+    merchantRef.current = null
   }
 
   return (
@@ -103,6 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       merchant,
       loading,
       merchantLoading,
+      authError,
       signIn,
       signUp,
       signOut,
