@@ -25,7 +25,7 @@ export function Navbar() {
 
   const handleSignOut = async () => {
     await signOut();
-    navigate("/");
+    window.location.href = "/";
   };
 
   const scrollToSection = (id: string) => {
