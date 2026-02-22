@@ -2,7 +2,7 @@ import { GlassCard } from "@/components/GlassCard";
 import { Navbar } from "@/components/Navbar";
 import { QRCodeModal } from "@/components/QRCodeModal";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowDownLeft, ArrowUpRight, Calendar, CheckCircle, Clock, CreditCard, Download, Filter, MessageCircle, Printer, Search, Share2, X, AlertCircle } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Calendar, CheckCircle, Clock, CreditCard, Download, Filter, MessageCircle, Printer, Search, Share2, X, AlertCircle, Ticket } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/context/AuthContext";
@@ -19,7 +19,11 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [disputeTxn, setDisputeTxn] = useState<Transaction | null>(null);
+  const [disputeReason, setDisputeReason] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [openTicketIds, setOpenTicketIds] = useState<Set<string>>(new Set());
+  const [openTicketReasons, setOpenTicketReasons] = useState<Map<string, string>>(new Map());
   const { t, i18n } = useTranslation();
   const { merchant, merchantLoading } = useAuth();
 
@@ -78,6 +82,108 @@ export default function DashboardPage() {
     };
   }, [merchant, merchantLoading]);
 
+  useEffect(() => {
+    if (!merchant) return;
+
+    const fetchOpenTickets = async () => {
+      const { data } = await supabase
+        .from('helpdesk_tickets')
+        .select('transaction_id, reason')
+        .eq('merchant_id', merchant.id)
+        .eq('status', 'open');
+      
+      if (data) {
+        const ids = new Set<string>();
+        const reasons = new Map<string, string>();
+        data.forEach(t => {
+          if (t.transaction_id) {
+            ids.add(t.transaction_id);
+            if (t.reason) {
+              reasons.set(t.transaction_id, t.reason);
+            }
+          }
+        });
+        setOpenTicketIds(ids);
+        setOpenTicketReasons(reasons);
+      }
+    };
+
+    fetchOpenTickets();
+
+    const channel = supabase
+      .channel('helpdesk-tickets-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'helpdesk_tickets',
+          filter: `merchant_id=eq.${merchant.id}`
+        },
+        (payload) => {
+          if (payload.eventType === 'INSERT' && payload.new.status === 'open') {
+            setOpenTicketIds(prev => {
+              const newSet = new Set(prev);
+              if (payload.new.transaction_id) {
+                newSet.add(payload.new.transaction_id);
+              }
+              return newSet;
+            });
+            setOpenTicketReasons(prev => {
+              const newMap = new Map(prev);
+              if (payload.new.transaction_id && payload.new.reason) {
+                newMap.set(payload.new.transaction_id, payload.new.reason);
+              }
+              return newMap;
+            });
+          } else if (payload.eventType === 'UPDATE') {
+            const newStatus = payload.new.status;
+            const txnId = payload.new.transaction_id;
+            if (txnId) {
+              setOpenTicketIds(prev => {
+                const newSet = new Set(prev);
+                if (newStatus === 'open') {
+                  newSet.add(txnId);
+                } else {
+                  newSet.delete(txnId);
+                }
+                return newSet;
+              });
+              setOpenTicketReasons(prev => {
+                const newMap = new Map(prev);
+                if (newStatus === 'open' && payload.new.reason) {
+                  newMap.set(txnId, payload.new.reason);
+                } else {
+                  newMap.delete(txnId);
+                }
+                return newMap;
+              });
+            }
+          } else if (payload.eventType === 'DELETE') {
+            setOpenTicketIds(prev => {
+              const newSet = new Set(prev);
+              if (payload.old.transaction_id) {
+                newSet.delete(payload.old.transaction_id);
+              }
+              return newSet;
+            });
+            setOpenTicketReasons(prev => {
+              const newMap = new Map(prev);
+              if (payload.old.transaction_id) {
+                newMap.delete(payload.old.transaction_id);
+              }
+              return newMap;
+            });
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [merchant]);
+
   const filteredTransactions = transactions.filter(t => 
     t.reference_no.toLowerCase().includes(searchTerm.toLowerCase()) || 
     (t.local_id?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false)
@@ -85,7 +191,14 @@ export default function DashboardPage() {
 
   const handleStatusClick = (e: React.MouseEvent, txn: Transaction) => {
     e.stopPropagation();
+    if (txn.tag === 'STATIC') return;
     setDisputeTxn(txn);
+    const existingReason = openTicketReasons.get(txn.id);
+    if (existingReason) {
+      setDisputeReason(existingReason);
+    } else {
+      setDisputeReason("");
+    }
   };
 
   const handlePrint = (e: React.MouseEvent) => {
@@ -111,9 +224,40 @@ export default function DashboardPage() {
     window.open(url, '_blank');
   };
 
-  const handleSubmitToHelpdesk = (e: React.MouseEvent) => {
+  const handleSubmitToHelpdesk = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    alert("Ticket submitted to Helpdesk database successfully!");
+    
+    if (!disputeTxn || !merchant) return;
+    
+    if (!disputeReason.trim()) {
+      alert("Please enter a reason for the dispute.");
+      return;
+    }
+    
+    setSubmitting(true);
+    
+    try {
+      const { error: insertError } = await supabase
+        .from('helpdesk_tickets')
+        .insert({
+          merchant_id: merchant.id,
+          transaction_id: disputeTxn.id,
+          ticket_type: 'dispute',
+          reason: disputeReason.trim(),
+        });
+      
+      if (insertError) {
+        alert(`Failed to submit ticket: ${insertError.message}`);
+      } else {
+        alert("Ticket submitted to Helpdesk successfully!");
+        setDisputeTxn(null);
+        setDisputeReason("");
+      }
+    } catch {
+      alert("Failed to submit ticket. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleDownloadReport = () => {
@@ -454,8 +598,13 @@ export default function DashboardPage() {
                               <td className="p-6">
                                 <div className="flex items-center gap-2">
                                   <button
-                                    onClick={(e) => handleStatusClick(e, txn)}
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-transform hover:scale-105 active:scale-95 ${
+                                    onClick={(e) => txn.tag !== 'STATIC' && handleStatusClick(e, txn)}
+                                    disabled={txn.tag === 'STATIC'}
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-transform ${
+                                      txn.tag === 'STATIC'
+                                        ? 'cursor-not-allowed opacity-50'
+                                        : 'hover:scale-105 active:scale-95'
+                                    } ${
                                       txn.status === 'completed' 
                                         ? 'bg-[#66CC33]/10 border-[#66CC33]/20 text-[#96e6a1]' 
                                         : txn.status === 'pending'
@@ -471,6 +620,11 @@ export default function DashboardPage() {
                                   {txn.tag === 'STATIC' && (
                                     <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-500/10 border border-purple-500/20 text-purple-400">
                                       STATIC
+                                    </span>
+                                  )}
+                                  {openTicketIds.has(txn.id) && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-yellow-500/10 border border-yellow-500/20 text-yellow-400">
+                                      <Ticket className="w-3 h-3" /> {t("dashboard.ticket_open")}
                                     </span>
                                   )}
                                 </div>
@@ -534,7 +688,7 @@ export default function DashboardPage() {
               <GlassCard className="p-8 bg-[#001a33] border-white/20">
                 <div className="flex justify-between items-center mb-6">
                   <h3 className="text-xl font-bold text-white">{t("dashboard.actions.dispute")}</h3>
-                  <button onClick={() => setDisputeTxn(null)} className="text-white/60 hover:text-white">
+                  <button onClick={() => { setDisputeTxn(null); setDisputeReason(""); }} className="text-white/60 hover:text-white">
                     <X className="w-6 h-6" />
                   </button>
                 </div>
@@ -574,8 +728,11 @@ export default function DashboardPage() {
                   <div>
                     <label className="block text-sm font-medium text-white/70 mb-2">{t("dashboard.actions.dispute_reason")}</label>
                     <textarea 
-                      className="w-full h-24 bg-white/5 border border-white/10 rounded-xl p-3 text-white placeholder:text-white/20 focus:outline-none focus:border-[#00c6ff]/50"
+                      className={`w-full h-24 bg-white/5 border border-white/10 rounded-xl p-3 text-white placeholder:text-white/20 focus:outline-none focus:border-[#00c6ff]/50 ${openTicketIds.has(disputeTxn.id) ? 'opacity-70 cursor-not-allowed' : ''}`}
                       placeholder="Describe the issue..."
+                      value={disputeReason}
+                      onChange={(e) => setDisputeReason(e.target.value)}
+                      readOnly={openTicketIds.has(disputeTxn.id)}
                     ></textarea>
                   </div>
                 </div>
@@ -583,7 +740,7 @@ export default function DashboardPage() {
                 <div className="flex flex-col gap-3">
                   <div className="flex gap-3">
                     <button 
-                      onClick={() => setDisputeTxn(null)}
+                      onClick={() => { setDisputeTxn(null); setDisputeReason(""); }}
                       className="flex-1 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium transition-colors"
                     >
                       {t("dashboard.actions.close")}
@@ -604,9 +761,17 @@ export default function DashboardPage() {
                     </button>
                     <button 
                       onClick={handleSubmitToHelpdesk}
-                      className="flex-1 py-3 rounded-xl bg-[#0055FF] hover:bg-[#0044cc] text-white font-bold shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2"
+                      disabled={submitting || openTicketIds.has(disputeTxn.id)}
+                      className="flex-1 py-3 rounded-xl bg-[#0055FF] hover:bg-[#0044cc] disabled:bg-[#0055FF]/50 disabled:cursor-not-allowed text-white font-bold shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 transition-colors"
                     >
-                      <Share2 className="w-5 h-5" /> {t("dashboard.actions.submit_helpdesk")}
+                      {submitting ? (
+                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      ) : (
+                        <Share2 className="w-5 h-5" />
+                      )}
+                      {openTicketIds.has(disputeTxn.id) 
+                        ? t("dashboard.ticket_already_open") 
+                        : submitting ? "Submitting..." : t("dashboard.actions.submit_helpdesk")}
                     </button>
                   </div>
                 </div>

@@ -54,3 +54,14 @@ export type Merchant = {
   payment_due_time: string | null
   consecutive_missed_days: number | null
 }
+
+export type HelpdeskTicket = {
+  id: string
+  merchant_id: string
+  transaction_id: string | null
+  ticket_type: string
+  reason: string
+  status: string
+  created_at: string
+  updated_at: string
+}
