@@ -1,23 +1,62 @@
 import { GlassCard } from "@/components/GlassCard";
 import { Navbar } from "@/components/Navbar";
-import { TRANSACTIONS } from "@/lib/constants";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowDownLeft, ArrowUpRight, Calendar, CheckCircle, Clock, CreditCard, Download, Filter, MessageCircle, Printer, Search, Share2, X } from "lucide-react";
-import React, { useState } from "react";
+import { ArrowDownLeft, ArrowUpRight, Calendar, CheckCircle, Clock, CreditCard, Download, Filter, MessageCircle, Printer, Search, Share2, X, AlertCircle } from "lucide-react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/context/AuthContext";
+import { supabase, Transaction } from "@/lib/supabase";
 
 export default function DashboardPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedTxn, setExpandedTxn] = useState<string | null>(null);
-  const [disputeTxn, setDisputeTxn] = useState<typeof TRANSACTIONS[0] | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [disputeTxn, setDisputeTxn] = useState<Transaction | null>(null);
   const { t } = useTranslation();
+  const { merchant, merchantLoading } = useAuth();
 
-  const filteredTransactions = TRANSACTIONS.filter(t => 
-    t.sender.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    t.id.toLowerCase().includes(searchTerm.toLowerCase())
+  useEffect(() => {
+    const fetchTransactions = async () => {
+      if (!merchant?.id) return;
+
+      setLoading(true);
+      setError(null);
+
+      try {
+        const { data, error: fetchError } = await supabase
+          .from('transactions')
+          .select('*')
+          .eq('merchant_id', merchant.id)
+          .order('created_at', { ascending: false })
+          .limit(50);
+
+        if (fetchError) {
+          setError(fetchError.message);
+        } else {
+          setTransactions(data || []);
+        }
+      } catch (err) {
+        setError("Failed to load transactions");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (!merchantLoading && merchant) {
+      fetchTransactions();
+    } else if (!merchantLoading && !merchant) {
+      setLoading(false);
+    }
+  }, [merchant, merchantLoading]);
+
+  const filteredTransactions = transactions.filter(t => 
+    t.reference_no.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    (t.local_id?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false)
   );
 
-  const handleStatusClick = (e: React.MouseEvent, txn: typeof TRANSACTIONS[0]) => {
+  const handleStatusClick = (e: React.MouseEvent, txn: Transaction) => {
     e.stopPropagation();
     setDisputeTxn(txn);
   };
@@ -27,20 +66,20 @@ export default function DashboardPage() {
     window.print();
   };
 
-  const handleWhatsAppShare = (e: React.MouseEvent, txn: typeof TRANSACTIONS[0], isDispute = false) => {
+  const handleWhatsAppShare = (e: React.MouseEvent, txn: Transaction, isDispute = false) => {
     e.stopPropagation();
     const text = isDispute 
-      ? `Dispute for Transaction ${txn.id}. Amount: LKR ${txn.amount}. Date: ${txn.date}. Please investigate.`
-      : `Transaction Details: ${txn.id} from ${txn.sender}. Amount: LKR ${txn.amount}. Status: ${txn.status}.`;
+      ? `Dispute for Transaction ${txn.reference_no}. Amount: LKR ${txn.amount}. Date: ${new Date(txn.created_at).toLocaleDateString()}. Please investigate.`
+      : `Transaction Details: ${txn.reference_no}. Amount: LKR ${txn.amount}. Status: ${txn.status}.`;
     
     const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank');
   };
 
-  const handleHelpdeskShare = (e: React.MouseEvent, txn: typeof TRANSACTIONS[0]) => {
+  const handleHelpdeskShare = (e: React.MouseEvent, txn: Transaction) => {
     e.stopPropagation();
-    const helpdeskNumber = "94777123456"; // Example Helpdesk Number
-    const text = `Helpdesk Request: Issue with Transaction ${txn.id}. Amount: LKR ${txn.amount}. Please assist.`;
+    const helpdeskNumber = "94777123456";
+    const text = `Helpdesk Request: Issue with Transaction ${txn.reference_no}. Amount: LKR ${txn.amount}. Please assist.`;
     const url = `https://wa.me/${helpdeskNumber}?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank');
   };
@@ -49,6 +88,52 @@ export default function DashboardPage() {
     e.stopPropagation();
     alert("Ticket submitted to Helpdesk database successfully!");
   };
+
+  const getStatusText = (status: Transaction['status']) => {
+    switch (status) {
+      case 'completed': return 'Success';
+      case 'pending': return 'Pending';
+      case 'failed': return 'Failed';
+      case 'cancelled': return 'Cancelled';
+      default: return status;
+    }
+  };
+
+  const totalBalance = transactions
+    .filter(t => t.status === 'completed')
+    .reduce((sum, t) => sum + Number(t.amount), 0);
+
+  const todayTransactions = transactions.filter(t => {
+    const today = new Date().toDateString();
+    return new Date(t.created_at).toDateString() === today && t.status === 'completed';
+  });
+  const todayTotal = todayTransactions.reduce((sum, t) => sum + Number(t.amount), 0);
+
+  if (merchantLoading) {
+    return (
+      <div className="min-h-screen bg-[#001a33] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!merchant) {
+    return (
+      <div className="min-h-screen bg-[#001a33] flex items-center justify-center p-6">
+        <GlassCard className="p-8 max-w-md text-center">
+          <AlertCircle className="w-12 h-12 text-yellow-400 mx-auto mb-4" />
+          <h2 className="text-xl font-bold text-white mb-2">No Merchant Account</h2>
+          <p className="text-white/60 mb-4">Your account is not linked to a merchant profile. Please contact support.</p>
+          <button
+            onClick={() => window.location.href = '/'}
+            className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium transition-colors"
+          >
+            Go to Home
+          </button>
+        </GlassCard>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#001a33] relative overflow-hidden font-sans">
@@ -70,7 +155,7 @@ export default function DashboardPage() {
               <div className="flex justify-between items-start mb-8">
                 <div>
                   <p className="text-white/60 font-medium mb-1">{t("dashboard.total_balance")}</p>
-                  <h2 className="text-4xl font-bold text-white">LKR 12,450.00</h2>
+                  <h2 className="text-4xl font-bold text-white">LKR {totalBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })}</h2>
                 </div>
                 <div className="p-3 bg-white/10 rounded-xl">
                   <CreditCard className="w-6 h-6 text-white" />
@@ -79,11 +164,11 @@ export default function DashboardPage() {
               <div className="flex gap-4">
                 <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#66CC33]/20 border border-[#66CC33]/30 text-[#96e6a1]">
                   <ArrowDownLeft className="w-4 h-4" />
-                  <span className="font-medium">+ LKR 1,250 {t("dashboard.today")}</span>
+                  <span className="font-medium">+ LKR {todayTotal.toLocaleString('en-US', { minimumFractionDigits: 0 })} {t("dashboard.today")}</span>
                 </div>
                 <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-white/60">
                   <Calendar className="w-4 h-4" />
-                  <span className="font-medium">Feb 2024</span>
+                  <span className="font-medium">{new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>
                 </div>
               </div>
             </GlassCard>
@@ -122,84 +207,99 @@ export default function DashboardPage() {
               </div>
             </div>
 
+            {error && (
+              <GlassCard className="p-4">
+                <div className="flex items-center gap-3 text-red-400">
+                  <AlertCircle className="w-5 h-5" />
+                  <span>{error}</span>
+                </div>
+              </GlassCard>
+            )}
+
             <GlassCard className="overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-white/10 text-white/50 text-xs uppercase tracking-wider">
-                      <th className="p-6 font-medium">{t("dashboard.table.id")}</th>
-                      <th className="p-6 font-medium">{t("dashboard.table.sender")}</th>
-                      <th className="p-6 font-medium">{t("dashboard.table.date_time")}</th>
-                      <th className="p-6 font-medium">{t("dashboard.table.status")}</th>
-                      <th className="p-6 font-medium text-right">{t("dashboard.table.amount")}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-white/80 text-sm">
-                    {filteredTransactions.map((txn) => (
-                      <>
-                        <tr 
-                          key={txn.id} 
-                          onClick={() => setExpandedTxn(expandedTxn === txn.id ? null : txn.id)}
-                          className={`border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer ${expandedTxn === txn.id ? 'bg-white/5' : ''}`}
-                        >
-                          <td className="p-6 font-mono text-white/60">{txn.id}</td>
-                          <td className="p-6 font-medium text-white">{txn.sender}</td>
-                          <td className="p-6 text-white/60">
-                            <div>{txn.date}</div>
-                            <div className="text-xs opacity-50">{txn.time}</div>
-                          </td>
-                          <td className="p-6">
-                            <button
-                              onClick={(e) => handleStatusClick(e, txn)}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-transform hover:scale-105 active:scale-95 ${
-                                txn.status === 'Success' 
-                                  ? 'bg-[#66CC33]/10 border-[#66CC33]/20 text-[#96e6a1]' 
-                                  : txn.status === 'Pending'
-                                  ? 'bg-orange-500/10 border-orange-500/20 text-orange-400'
-                                  : 'bg-red-500/10 border-red-500/20 text-red-400'
-                              }`}
+              {loading ? (
+                <div className="flex items-center justify-center p-12">
+                  <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-white/10 text-white/50 text-xs uppercase tracking-wider">
+                        <th className="p-6 font-medium">{t("dashboard.table.id")}</th>
+                        <th className="p-6 font-medium">{t("dashboard.table.date_time")}</th>
+                        <th className="p-6 font-medium">{t("dashboard.table.status")}</th>
+                        <th className="p-6 font-medium text-right">{t("dashboard.table.amount")}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-white/80 text-sm">
+                      {filteredTransactions.map((txn) => {
+                        const statusText = getStatusText(txn.status);
+                        return (
+                          <React.Fragment key={txn.id}>
+                            <tr 
+                              onClick={() => setExpandedTxn(expandedTxn === txn.id ? null : txn.id)}
+                              className={`border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer ${expandedTxn === txn.id ? 'bg-white/5' : ''}`}
                             >
-                              {txn.status === 'Success' ? <CheckCircle className="w-3 h-3" /> : 
-                               txn.status === 'Pending' ? <Clock className="w-3 h-3" /> : 
-                               <ArrowUpRight className="w-3 h-3 rotate-45" />}
-                              {t(`dashboard.status.${txn.status.toLowerCase()}`)}
-                            </button>
-                          </td>
-                          <td className="p-6 text-right font-bold text-white text-base">
-                            LKR {txn.amount.toFixed(2)}
-                          </td>
-                        </tr>
-                        {expandedTxn === txn.id && (
-                          <tr className="bg-white/5">
-                            <td colSpan={5} className="p-6">
-                              <motion.div 
-                                initial={{ opacity: 0, height: 0 }}
-                                animate={{ opacity: 1, height: "auto" }}
-                                exit={{ opacity: 0, height: 0 }}
-                                className="flex justify-end gap-4"
-                              >
-                                <button 
-                                  onClick={(e) => handlePrint(e)}
-                                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors"
+                              <td className="p-6 font-mono text-white/60">{txn.reference_no}</td>
+                              <td className="p-6 text-white/60">
+                                <div>{new Date(txn.created_at).toLocaleDateString()}</div>
+                                <div className="text-xs opacity-50">{new Date(txn.created_at).toLocaleTimeString()}</div>
+                              </td>
+                              <td className="p-6">
+                                <button
+                                  onClick={(e) => handleStatusClick(e, txn)}
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-transform hover:scale-105 active:scale-95 ${
+                                    txn.status === 'completed' 
+                                      ? 'bg-[#66CC33]/10 border-[#66CC33]/20 text-[#96e6a1]' 
+                                      : txn.status === 'pending'
+                                      ? 'bg-orange-500/10 border-orange-500/20 text-orange-400'
+                                      : 'bg-red-500/10 border-red-500/20 text-red-400'
+                                  }`}
                                 >
-                                  <Printer className="w-4 h-4" /> {t("dashboard.actions.print")}
+                                  {txn.status === 'completed' ? <CheckCircle className="w-3 h-3" /> : 
+                                   txn.status === 'pending' ? <Clock className="w-3 h-3" /> : 
+                                   <ArrowUpRight className="w-3 h-3 rotate-45" />}
+                                  {t(`dashboard.status.${statusText.toLowerCase()}`)}
                                 </button>
-                                <button 
-                                  onClick={(e) => handleWhatsAppShare(e, txn)}
-                                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#25D366]/20 hover:bg-[#25D366]/30 text-[#25D366] text-sm font-medium transition-colors border border-[#25D366]/30"
-                                >
-                                  <MessageCircle className="w-4 h-4" /> {t("dashboard.actions.share_whatsapp")}
-                                </button>
-                              </motion.div>
-                            </td>
-                          </tr>
-                        )}
-                      </>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {filteredTransactions.length === 0 && (
+                              </td>
+                              <td className="p-6 text-right font-bold text-white text-base">
+                                LKR {Number(txn.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                              </td>
+                            </tr>
+                            {expandedTxn === txn.id && (
+                              <tr className="bg-white/5">
+                                <td colSpan={4} className="p-6">
+                                  <motion.div 
+                                    initial={{ opacity: 0, height: 0 }}
+                                    animate={{ opacity: 1, height: "auto" }}
+                                    exit={{ opacity: 0, height: 0 }}
+                                    className="flex justify-end gap-4"
+                                  >
+                                    <button 
+                                      onClick={(e) => handlePrint(e)}
+                                      className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors"
+                                    >
+                                      <Printer className="w-4 h-4" /> {t("dashboard.actions.print")}
+                                    </button>
+                                    <button 
+                                      onClick={(e) => handleWhatsAppShare(e, txn)}
+                                      className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#25D366]/20 hover:bg-[#25D366]/30 text-[#25D366] text-sm font-medium transition-colors border border-[#25D366]/30"
+                                    >
+                                      <MessageCircle className="w-4 h-4" /> {t("dashboard.actions.share_whatsapp")}
+                                    </button>
+                                  </motion.div>
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {!loading && filteredTransactions.length === 0 && (
                 <div className="p-12 text-center text-white/40">
                   {t("dashboard.no_transactions")}
                 </div>
@@ -231,23 +331,23 @@ export default function DashboardPage() {
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div className="p-3 rounded-lg bg-white/5 border border-white/10">
                       <span className="block text-white/50 text-xs uppercase mb-1">{t("dashboard.table.id")}</span>
-                      <span className="text-white font-mono">{disputeTxn.id}</span>
+                      <span className="text-white font-mono">{disputeTxn.reference_no}</span>
                     </div>
                     <div className="p-3 rounded-lg bg-white/5 border border-white/10">
                       <span className="block text-white/50 text-xs uppercase mb-1">{t("dashboard.table.amount")}</span>
-                      <span className="text-white font-bold">LKR {disputeTxn.amount.toFixed(2)}</span>
+                      <span className="text-white font-bold">LKR {Number(disputeTxn.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                     </div>
                     <div className="p-3 rounded-lg bg-white/5 border border-white/10">
                       <span className="block text-white/50 text-xs uppercase mb-1">{t("dashboard.table.date_time")}</span>
-                      <span className="text-white">{disputeTxn.date} {disputeTxn.time}</span>
+                      <span className="text-white">{new Date(disputeTxn.created_at).toLocaleDateString()} {new Date(disputeTxn.created_at).toLocaleTimeString()}</span>
                     </div>
                     <div className="p-3 rounded-lg bg-white/5 border border-white/10">
                       <span className="block text-white/50 text-xs uppercase mb-1">{t("dashboard.table.status")}</span>
                       <span className={`font-medium ${
-                        disputeTxn.status === 'Success' ? 'text-[#96e6a1]' : 
-                        disputeTxn.status === 'Pending' ? 'text-orange-400' : 'text-red-400'
+                        disputeTxn.status === 'completed' ? 'text-[#96e6a1]' : 
+                        disputeTxn.status === 'pending' ? 'text-orange-400' : 'text-red-400'
                       }`}>
-                        {t(`dashboard.status.${disputeTxn.status.toLowerCase()}`)}
+                        {t(`dashboard.status.${getStatusText(disputeTxn.status).toLowerCase()}`)}
                       </span>
                     </div>
                   </div>
