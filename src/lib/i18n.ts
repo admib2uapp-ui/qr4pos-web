@@ -16,6 +16,7 @@ const resources = {
         download: "Download",
         login: "Login",
         logout: "Logout",
+        dashboard: "Dashboard",
       },
       hero: {
         badge: "Live Transaction Alerts",
@@ -114,6 +115,7 @@ const resources = {
         download: "බාගන්න",
         login: "ඇතුල් වන්න",
         logout: "පිටවන්න",
+        dashboard: "මෙවලම් පුවරුව",
       },
       hero: {
         badge: "සජීවී ගනුදෙනු දැනුම්දීම්",
@@ -212,6 +214,7 @@ const resources = {
         download: "பதிவிறக்கம்",
         login: "உள்நுழைய",
         logout: "வெளியேறு",
+        dashboard: "டாஷ்போர்டு",
       },
       hero: {
         badge: "நேரடி பரிவர்த்தனை அறிவிப்புகள்",

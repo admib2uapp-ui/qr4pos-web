@@ -1,6 +1,6 @@
 import { LiveUserCounter } from "@/components/LiveUserCounter";
 import { Logo } from "@/components/Logo";
-import { Globe, Menu, X, LogOut, User } from "lucide-react";
+import { Globe, Menu, X, LogOut, User, LayoutDashboard } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -114,6 +114,15 @@ export function Navbar() {
                   <div className="px-4 py-3 border-b border-white/10">
                     <p className="text-sm text-white/50">{user.email}</p>
                   </div>
+                  {!isDashboard && (
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="w-full text-left px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors flex items-center gap-2"
+                    >
+                      <LayoutDashboard className="w-4 h-4" /> {t("nav.dashboard")}
+                    </Link>
+                  )}
                   <button
                     onClick={handleSignOut}
                     className="w-full text-left px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors flex items-center gap-2"
@@ -179,12 +188,23 @@ export function Navbar() {
           </div>
 
           {user ? (
-            <button
-              onClick={() => { handleSignOut(); setIsOpen(false); }}
-              className="text-center px-5 py-3 rounded-xl bg-white/10 text-white font-bold flex items-center justify-center gap-2"
-            >
-              <LogOut className="w-4 h-4" /> {t("nav.logout")}
-            </button>
+            <>
+              {!isDashboard && (
+                <Link
+                  to="/dashboard"
+                  onClick={() => setIsOpen(false)}
+                  className="text-center px-5 py-3 rounded-xl bg-gradient-to-r from-[#00AACC] to-[#66CC33] text-white font-bold flex items-center justify-center gap-2"
+                >
+                  <LayoutDashboard className="w-4 h-4" /> {t("nav.dashboard")}
+                </Link>
+              )}
+              <button
+                onClick={() => { handleSignOut(); setIsOpen(false); }}
+                className="text-center px-5 py-3 rounded-xl bg-white/10 text-white font-bold flex items-center justify-center gap-2"
+              >
+                <LogOut className="w-4 h-4" /> {t("nav.logout")}
+              </button>
+            </>
           ) : (
             <Link
               to="/login"
