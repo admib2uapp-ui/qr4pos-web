@@ -8,8 +8,23 @@
 }
 
 /* Apply Sinhala font when language is 'si' */
+html:lang(si) {
+  font-family: var(--font-sinhala);
+  font-size: 115%; /* Scale up base font size by 15% - affects all rem-based sizes */
+}
+
 body:lang(si) {
   font-family: var(--font-sinhala);
+  line-height: 1.6; /* Improve line height for readability */
+}
+
+/* Ensure buttons and inputs inherit the font */
+:lang(si) button,
+:lang(si) input,
+:lang(si) select,
+:lang(si) textarea {
+  font-family: var(--font-sinhala);
+  font-weight: 600; /* Slightly bolder for better legibility */
 }
 
 @keyframes gradient {
