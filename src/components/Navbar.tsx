@@ -20,10 +20,16 @@ export function Navbar() {
   };
 
   const scrollToSection = (id: string) => {
-    if (location.pathname !== "/") return;
+    if (location.pathname !== "/") {
+      // If not on home page, navigate to home then scroll
+      window.location.href = `/#${id}`;
+      return;
+    }
     const element = document.getElementById(id);
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -44,9 +50,9 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-6">
           {!isDashboard && (
             <>
-              <Link to="/" className="text-white/80 hover:text-white font-medium transition-colors text-sm">
+              <button onClick={() => scrollToSection("top")} className="text-white/80 hover:text-white font-medium transition-colors text-sm">
                 {t("nav.home")}
-              </Link>
+              </button>
               <button onClick={() => scrollToSection("features")} className="text-white/80 hover:text-white font-medium transition-colors text-sm">
                 {t("nav.features")}
               </button>
@@ -116,9 +122,9 @@ export function Navbar() {
       {/* Mobile Menu */}
       {isOpen && (
         <div className="absolute top-24 left-6 right-6 bg-[#003366]/90 backdrop-blur-xl border border-white/10 rounded-2xl p-6 flex flex-col gap-4 md:hidden shadow-2xl z-40">
-          <Link to="/" onClick={() => setIsOpen(false)} className="text-white font-medium text-lg">
+          <button onClick={() => { scrollToSection("top"); setIsOpen(false); }} className="text-left text-white font-medium text-lg">
             {t("nav.home")}
-          </Link>
+          </button>
           <button onClick={() => { scrollToSection("features"); setIsOpen(false); }} className="text-left text-white font-medium text-lg">
             {t("nav.features")}
           </button>

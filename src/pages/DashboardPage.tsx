@@ -1,18 +1,41 @@
 import { GlassCard } from "@/components/GlassCard";
 import { Navbar } from "@/components/Navbar";
 import { TRANSACTIONS } from "@/lib/constants";
-import { ArrowDownLeft, ArrowUpRight, Calendar, CheckCircle, CreditCard, Download, Filter, Search } from "lucide-react";
-import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowDownLeft, ArrowUpRight, Calendar, CheckCircle, Clock, CreditCard, Download, Filter, MessageCircle, Printer, Search, Share2, X } from "lucide-react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export default function DashboardPage() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [expandedTxn, setExpandedTxn] = useState<string | null>(null);
+  const [disputeTxn, setDisputeTxn] = useState<typeof TRANSACTIONS[0] | null>(null);
   const { t } = useTranslation();
 
   const filteredTransactions = TRANSACTIONS.filter(t => 
     t.sender.toLowerCase().includes(searchTerm.toLowerCase()) || 
     t.id.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const handleStatusClick = (e: React.MouseEvent, txn: typeof TRANSACTIONS[0]) => {
+    e.stopPropagation();
+    setDisputeTxn(txn);
+  };
+
+  const handlePrint = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    window.print();
+  };
+
+  const handleWhatsAppShare = (e: React.MouseEvent, txn: typeof TRANSACTIONS[0], isDispute = false) => {
+    e.stopPropagation();
+    const text = isDispute 
+      ? `Dispute for Transaction ${txn.id}. Amount: LKR ${txn.amount}. Date: ${txn.date}. Please investigate.`
+      : `Transaction Details: ${txn.id} from ${txn.sender}. Amount: LKR ${txn.amount}. Status: ${txn.status}.`;
+    
+    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+  };
 
   return (
     <div className="min-h-screen bg-[#001a33] relative overflow-hidden font-sans">
@@ -100,27 +123,65 @@ export default function DashboardPage() {
                   </thead>
                   <tbody className="text-white/80 text-sm">
                     {filteredTransactions.map((txn) => (
-                      <tr key={txn.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                        <td className="p-6 font-mono text-white/60">{txn.id}</td>
-                        <td className="p-6 font-medium text-white">{txn.sender}</td>
-                        <td className="p-6 text-white/60">
-                          <div>{txn.date}</div>
-                          <div className="text-xs opacity-50">{txn.time}</div>
-                        </td>
-                        <td className="p-6">
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
-                            txn.status === 'Success' 
-                              ? 'bg-[#66CC33]/10 border-[#66CC33]/20 text-[#96e6a1]' 
-                              : 'bg-red-500/10 border-red-500/20 text-red-400'
-                          }`}>
-                            {txn.status === 'Success' ? <CheckCircle className="w-3 h-3" /> : <ArrowUpRight className="w-3 h-3 rotate-45" />}
-                            {t(`dashboard.status.${txn.status.toLowerCase()}`)}
-                          </span>
-                        </td>
-                        <td className="p-6 text-right font-bold text-white text-base">
-                          LKR {txn.amount.toFixed(2)}
-                        </td>
-                      </tr>
+                      <>
+                        <tr 
+                          key={txn.id} 
+                          onClick={() => setExpandedTxn(expandedTxn === txn.id ? null : txn.id)}
+                          className={`border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer ${expandedTxn === txn.id ? 'bg-white/5' : ''}`}
+                        >
+                          <td className="p-6 font-mono text-white/60">{txn.id}</td>
+                          <td className="p-6 font-medium text-white">{txn.sender}</td>
+                          <td className="p-6 text-white/60">
+                            <div>{txn.date}</div>
+                            <div className="text-xs opacity-50">{txn.time}</div>
+                          </td>
+                          <td className="p-6">
+                            <button
+                              onClick={(e) => handleStatusClick(e, txn)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-transform hover:scale-105 active:scale-95 ${
+                                txn.status === 'Success' 
+                                  ? 'bg-[#66CC33]/10 border-[#66CC33]/20 text-[#96e6a1]' 
+                                  : txn.status === 'Pending'
+                                  ? 'bg-orange-500/10 border-orange-500/20 text-orange-400'
+                                  : 'bg-red-500/10 border-red-500/20 text-red-400'
+                              }`}
+                            >
+                              {txn.status === 'Success' ? <CheckCircle className="w-3 h-3" /> : 
+                               txn.status === 'Pending' ? <Clock className="w-3 h-3" /> : 
+                               <ArrowUpRight className="w-3 h-3 rotate-45" />}
+                              {t(`dashboard.status.${txn.status.toLowerCase()}`)}
+                            </button>
+                          </td>
+                          <td className="p-6 text-right font-bold text-white text-base">
+                            LKR {txn.amount.toFixed(2)}
+                          </td>
+                        </tr>
+                        {expandedTxn === txn.id && (
+                          <tr className="bg-white/5">
+                            <td colSpan={5} className="p-6">
+                              <motion.div 
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: "auto" }}
+                                exit={{ opacity: 0, height: 0 }}
+                                className="flex justify-end gap-4"
+                              >
+                                <button 
+                                  onClick={(e) => handlePrint(e)}
+                                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors"
+                                >
+                                  <Printer className="w-4 h-4" /> {t("dashboard.actions.print")}
+                                </button>
+                                <button 
+                                  onClick={(e) => handleWhatsAppShare(e, txn)}
+                                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#25D366]/20 hover:bg-[#25D366]/30 text-[#25D366] text-sm font-medium transition-colors border border-[#25D366]/30"
+                                >
+                                  <MessageCircle className="w-4 h-4" /> {t("dashboard.actions.share_whatsapp")}
+                                </button>
+                              </motion.div>
+                            </td>
+                          </tr>
+                        )}
+                      </>
                     ))}
                   </tbody>
                 </table>
@@ -132,9 +193,80 @@ export default function DashboardPage() {
               )}
             </GlassCard>
           </div>
-
         </div>
       </main>
+
+      {/* Dispute Modal */}
+      <AnimatePresence>
+        {disputeTxn && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-lg"
+            >
+              <GlassCard className="p-8 bg-[#001a33] border-white/20">
+                <div className="flex justify-between items-center mb-6">
+                  <h3 className="text-xl font-bold text-white">{t("dashboard.actions.dispute")}</h3>
+                  <button onClick={() => setDisputeTxn(null)} className="text-white/60 hover:text-white">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+                
+                <div className="space-y-4 mb-6">
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div className="p-3 rounded-lg bg-white/5 border border-white/10">
+                      <span className="block text-white/50 text-xs uppercase mb-1">{t("dashboard.table.id")}</span>
+                      <span className="text-white font-mono">{disputeTxn.id}</span>
+                    </div>
+                    <div className="p-3 rounded-lg bg-white/5 border border-white/10">
+                      <span className="block text-white/50 text-xs uppercase mb-1">{t("dashboard.table.amount")}</span>
+                      <span className="text-white font-bold">LKR {disputeTxn.amount.toFixed(2)}</span>
+                    </div>
+                    <div className="p-3 rounded-lg bg-white/5 border border-white/10">
+                      <span className="block text-white/50 text-xs uppercase mb-1">{t("dashboard.table.date_time")}</span>
+                      <span className="text-white">{disputeTxn.date} {disputeTxn.time}</span>
+                    </div>
+                    <div className="p-3 rounded-lg bg-white/5 border border-white/10">
+                      <span className="block text-white/50 text-xs uppercase mb-1">{t("dashboard.table.status")}</span>
+                      <span className={`font-medium ${
+                        disputeTxn.status === 'Success' ? 'text-[#96e6a1]' : 
+                        disputeTxn.status === 'Pending' ? 'text-orange-400' : 'text-red-400'
+                      }`}>
+                        {t(`dashboard.status.${disputeTxn.status.toLowerCase()}`)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-white/70 mb-2">{t("dashboard.actions.dispute_reason")}</label>
+                    <textarea 
+                      className="w-full h-24 bg-white/5 border border-white/10 rounded-xl p-3 text-white placeholder:text-white/20 focus:outline-none focus:border-[#00c6ff]/50"
+                      placeholder="Describe the issue..."
+                    ></textarea>
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  <button 
+                    onClick={() => setDisputeTxn(null)}
+                    className="flex-1 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium transition-colors"
+                  >
+                    {t("dashboard.actions.close")}
+                  </button>
+                  <button 
+                    onClick={(e) => handleWhatsAppShare(e, disputeTxn, true)}
+                    className="flex-1 py-3 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold shadow-lg shadow-green-500/20 flex items-center justify-center gap-2"
+                  >
+                    <MessageCircle className="w-5 h-5" /> {t("dashboard.actions.submit_dispute")}
+                  </button>
+                </div>
+              </GlassCard>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

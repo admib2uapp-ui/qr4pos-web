@@ -8,6 +8,7 @@ import { Link, useNavigate } from "react-router-dom";
 export default function LoginPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
   const { t } = useTranslation();
 
   const handleLogin = (e: React.FormEvent) => {
@@ -38,8 +39,12 @@ export default function LoginPage() {
             <div className="flex justify-center mb-4">
               <Logo />
             </div>
-            <h1 className="text-2xl font-bold text-white mb-2">{t("login.welcome")}</h1>
-            <p className="text-white/50 text-sm">{t("login.subtitle")}</p>
+            <h1 className="text-2xl font-bold text-white mb-2">
+              {isSignUp ? t("login.create_account") : t("login.welcome")}
+            </h1>
+            <p className="text-white/50 text-sm">
+              {isSignUp ? t("login.subtitle_signup") : t("login.subtitle")}
+            </p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-6">
@@ -69,13 +74,30 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs">
-              <label className="flex items-center gap-2 text-white/70 cursor-pointer">
-                <input type="checkbox" className="rounded border-white/20 bg-white/10 text-[#00c6ff]" />
-                {t("login.remember_me")}
-              </label>
-              <a href="#" className="text-[#00c6ff] hover:text-[#00c6ff]/80">{t("login.forgot_password")}</a>
-            </div>
+            {isSignUp && (
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-white/70 uppercase tracking-wider">{t("login.confirm_password_label")}</label>
+                <div className="relative">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
+                  <input
+                    type="password"
+                    placeholder="••••••••"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-12 pr-4 text-white placeholder:text-white/20 focus:outline-none focus:border-[#00c6ff]/50 focus:bg-white/10 transition-all"
+                    required
+                  />
+                </div>
+              </div>
+            )}
+
+            {!isSignUp && (
+              <div className="flex items-center justify-between text-xs">
+                <label className="flex items-center gap-2 text-white/70 cursor-pointer">
+                  <input type="checkbox" className="rounded border-white/20 bg-white/10 text-[#00c6ff]" />
+                  {t("login.remember_me")}
+                </label>
+                <a href="#" className="text-[#00c6ff] hover:text-[#00c6ff]/80">{t("login.forgot_password")}</a>
+              </div>
+            )}
 
             <button
               type="submit"
@@ -85,9 +107,20 @@ export default function LoginPage() {
               {loading ? (
                 <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
-                t("login.sign_in")
+                isSignUp ? t("login.sign_up") : t("login.sign_in")
               )}
             </button>
+
+            <div className="text-center text-sm text-white/60">
+              {isSignUp ? t("login.have_account") : t("login.no_account")}{" "}
+              <button
+                type="button"
+                onClick={() => setIsSignUp(!isSignUp)}
+                className="text-[#00c6ff] hover:underline font-medium"
+              >
+                {isSignUp ? t("login.sign_in") : t("login.sign_up")}
+              </button>
+            </div>
           </form>
         </GlassCard>
       </div>
