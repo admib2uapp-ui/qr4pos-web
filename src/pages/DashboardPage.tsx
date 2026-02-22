@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { supabase, Transaction } from "@/lib/supabase";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import logoImage from "@/assets/logo.jpeg";
 
 export default function DashboardPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -100,24 +101,39 @@ export default function DashboardPage() {
     const greenColor: [number, number, number] = [102, 204, 51];
     
     doc.setFillColor(...primaryColor);
-    doc.rect(0, 0, pageWidth, 45, 'F');
+    doc.rect(0, 0, pageWidth, 50, 'F');
+    
+    // Add logo with rounded corners
+    const logoSize = 33;
+    const logoX = 14;
+    const logoY = 7;
+    const logoRadius = 6;
+    
+    // Draw white rounded rect as background for logo
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(logoX, logoY, logoSize, logoSize, logoRadius, logoRadius, 'F');
+    
+    // Add logo image
+    doc.addImage(logoImage, 'JPEG', logoX + 2, logoY + 2, logoSize - 4, logoSize - 4);
     
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(24);
     doc.setFont('helvetica', 'bold');
-    doc.text('Transaction Report', 14, 20);
+    doc.text(merchant?.merchant_name || 'N/A', pageWidth - 14, 18, { align: 'right' });
     
-    doc.setFontSize(10);
+    doc.setFontSize(20);
+    doc.text('Transaction Report', pageWidth - 14, 30, { align: 'right' });
+    
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 30);
-    doc.text(`Merchant: ${merchant?.merchant_name || 'N/A'}`, 14, 38);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, pageWidth - 14, 37, { align: 'right' });
     
     doc.setTextColor(60, 60, 60);
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
-    doc.text('Summary', 14, 55);
+    doc.text('Summary', 14, 60);
     
-    const summaryY = 62;
+    const summaryY = 65;
     const boxWidth = 55;
     const boxHeight = 25;
     const boxGap = 10;
@@ -154,27 +170,27 @@ export default function DashboardPage() {
     doc.setFontSize(10);
     doc.setTextColor(60, 60, 60);
     doc.setFont('helvetica', 'bold');
-    doc.text('Transaction Breakdown', 14, 100);
+    doc.text('Transaction Breakdown', 14, 105);
     
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     
     doc.setFillColor(102, 204, 51);
-    doc.circle(19, 110, 2, 'F');
+    doc.circle(19, 115, 2, 'F');
     doc.setTextColor(60, 60, 60);
-    doc.text(`Completed: ${completedCount}`, 24, 111);
+    doc.text(`Completed: ${completedCount}`, 24, 116);
     
     doc.setFillColor(251, 146, 60);
-    doc.circle(70, 110, 2, 'F');
-    doc.text(`Pending: ${pendingCount}`, 75, 111);
+    doc.circle(70, 115, 2, 'F');
+    doc.text(`Pending: ${pendingCount}`, 75, 116);
     
     doc.setFillColor(239, 68, 68);
-    doc.circle(120, 110, 2, 'F');
-    doc.text(`Failed: ${failedCount}`, 125, 111);
+    doc.circle(120, 115, 2, 'F');
+    doc.text(`Failed: ${failedCount}`, 125, 116);
     
     doc.setFillColor(139, 92, 246);
-    doc.circle(165, 110, 2, 'F');
-    doc.text(`Cancelled: ${cancelledCount}`, 170, 111);
+    doc.circle(165, 115, 2, 'F');
+    doc.text(`Cancelled: ${cancelledCount}`, 170, 116);
     
     const tableData = filteredTransactions.map(txn => [
       txn.reference_no,
