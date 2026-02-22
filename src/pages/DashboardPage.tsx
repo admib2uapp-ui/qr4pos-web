@@ -8,7 +8,8 @@ import { useAuth } from "@/context/AuthContext";
 import { supabase, Transaction } from "@/lib/supabase";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import logoImage from "@/assets/logo.jpeg";
+
+const logoImage = "/logo.jpeg";
 
 export default function DashboardPage() {
   const [searchTerm, setSearchTerm] = useState("");
