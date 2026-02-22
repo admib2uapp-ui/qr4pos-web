@@ -247,21 +247,28 @@ export default function DashboardPage() {
                                 <div className="text-xs opacity-50">{new Date(txn.created_at).toLocaleTimeString()}</div>
                               </td>
                               <td className="p-6">
-                                <button
-                                  onClick={(e) => handleStatusClick(e, txn)}
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-transform hover:scale-105 active:scale-95 ${
-                                    txn.status === 'completed' 
-                                      ? 'bg-[#66CC33]/10 border-[#66CC33]/20 text-[#96e6a1]' 
-                                      : txn.status === 'pending'
-                                      ? 'bg-orange-500/10 border-orange-500/20 text-orange-400'
-                                      : 'bg-red-500/10 border-red-500/20 text-red-400'
-                                  }`}
-                                >
-                                  {txn.status === 'completed' ? <CheckCircle className="w-3 h-3" /> : 
-                                   txn.status === 'pending' ? <Clock className="w-3 h-3" /> : 
-                                   <ArrowUpRight className="w-3 h-3 rotate-45" />}
-                                  {t(`dashboard.status.${statusText.toLowerCase()}`)}
-                                </button>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    onClick={(e) => handleStatusClick(e, txn)}
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-transform hover:scale-105 active:scale-95 ${
+                                      txn.status === 'completed' 
+                                        ? 'bg-[#66CC33]/10 border-[#66CC33]/20 text-[#96e6a1]' 
+                                        : txn.status === 'pending'
+                                        ? 'bg-orange-500/10 border-orange-500/20 text-orange-400'
+                                        : 'bg-red-500/10 border-red-500/20 text-red-400'
+                                    }`}
+                                  >
+                                    {txn.status === 'completed' ? <CheckCircle className="w-3 h-3" /> : 
+                                     txn.status === 'pending' ? <Clock className="w-3 h-3" /> : 
+                                     <ArrowUpRight className="w-3 h-3 rotate-45" />}
+                                    {t(`dashboard.status.${statusText.toLowerCase()}`)}
+                                  </button>
+                                  {txn.tag === 'STATIC' && (
+                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-500/10 border border-purple-500/20 text-purple-400">
+                                      STATIC
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                               <td className="p-6 text-right font-bold text-white text-base">
                                 LKR {Number(txn.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}
@@ -343,12 +350,19 @@ export default function DashboardPage() {
                     </div>
                     <div className="p-3 rounded-lg bg-white/5 border border-white/10">
                       <span className="block text-white/50 text-xs uppercase mb-1">{t("dashboard.table.status")}</span>
-                      <span className={`font-medium ${
-                        disputeTxn.status === 'completed' ? 'text-[#96e6a1]' : 
-                        disputeTxn.status === 'pending' ? 'text-orange-400' : 'text-red-400'
-                      }`}>
-                        {t(`dashboard.status.${getStatusText(disputeTxn.status).toLowerCase()}`)}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className={`font-medium ${
+                          disputeTxn.status === 'completed' ? 'text-[#96e6a1]' : 
+                          disputeTxn.status === 'pending' ? 'text-orange-400' : 'text-red-400'
+                        }`}>
+                          {t(`dashboard.status.${getStatusText(disputeTxn.status).toLowerCase()}`)}
+                        </span>
+                        {disputeTxn.tag === 'STATIC' && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-500/10 border border-purple-500/20 text-purple-400">
+                            STATIC
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
