@@ -8,10 +8,10 @@ import { Link } from "react-router-dom";
 
 export default function LandingPage() {
   const { t, i18n } = useTranslation();
-  const isSinhala = i18n.language === 'si';
+  const isSinhala = i18n.language.startsWith('si');
 
   return (
-    <div className="min-h-screen bg-[#002b4d] relative overflow-hidden font-sans selection:bg-[#66CC33] selection:text-white">
+    <div className={`min-h-screen bg-[#002b4d] relative overflow-hidden selection:bg-[#66CC33] selection:text-white ${isSinhala ? 'font-sinhala' : 'font-sans'}`}>
       <NetworkBackground />
       
       {/* Background Gradients - Brightened for happy tone */}
@@ -38,13 +38,13 @@ export default function LandingPage() {
               </span>
               {t("hero.badge")}
             </div>
-            <h1 className={`text-5xl lg:text-7xl font-bold text-white leading-tight mb-6 ${isSinhala ? 'font-sinhala' : ''}`}>
+            <h1 className="text-5xl lg:text-7xl font-bold text-white leading-tight mb-6">
               {t("hero.title_start")} <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00ddff] to-[#96e6a1]">
                 {t("hero.title_end")}
               </span>
             </h1>
-            <p className={`text-lg text-white/80 mb-8 max-w-xl leading-relaxed ${isSinhala ? 'font-sinhala' : ''}`}>
+            <p className="text-lg text-white/80 mb-8 max-w-xl leading-relaxed">
               {t("hero.description")}
             </p>
             <div className="flex flex-wrap gap-4">
