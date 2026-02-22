@@ -1,5 +1,6 @@
 import { GlassCard } from "@/components/GlassCard";
 import { Navbar } from "@/components/Navbar";
+import { QRCodeModal } from "@/components/QRCodeModal";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowDownLeft, ArrowUpRight, Calendar, CheckCircle, Clock, CreditCard, Download, Filter, MessageCircle, Printer, Search, Share2, X, AlertCircle } from "lucide-react";
 import React, { useEffect, useState } from "react";
@@ -18,7 +19,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [disputeTxn, setDisputeTxn] = useState<Transaction | null>(null);
-  const { t } = useTranslation();
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const { t, i18n } = useTranslation();
   const { merchant, merchantLoading } = useAuth();
 
   useEffect(() => {
@@ -379,8 +381,11 @@ export default function DashboardPage() {
               <button onClick={handleDownloadReport} className="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white font-medium transition-colors flex items-center justify-center gap-2">
                 <Download className="w-4 h-4" /> {t("dashboard.download_report")}
               </button>
-              <button className="w-full py-3 rounded-xl bg-[#0055FF] hover:bg-[#0044cc] text-white font-medium transition-colors shadow-lg shadow-blue-500/20">
-                {t("dashboard.generate_qr")}
+              <button 
+                onClick={() => setQrModalOpen(true)}
+                className="w-full py-3 rounded-xl bg-[#0055FF] hover:bg-[#0044cc] text-white font-medium transition-colors shadow-lg shadow-blue-500/20"
+              >
+                {t("dashboard.daily_settlement")}
               </button>
             </GlassCard>
           </div>
@@ -609,7 +614,13 @@ export default function DashboardPage() {
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+       </AnimatePresence>
+
+      <QRCodeModal
+        isOpen={qrModalOpen}
+        onClose={() => setQrModalOpen(false)}
+        merchantId={merchant?.merchant_id || ''}
+      />
     </div>
   );
 }
