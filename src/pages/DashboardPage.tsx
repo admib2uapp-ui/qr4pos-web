@@ -149,6 +149,7 @@ export default function DashboardPage() {
     const completedCount = transactions.filter(t => t.status === 'completed').length;
     const pendingCount = transactions.filter(t => t.status === 'pending').length;
     const failedCount = transactions.filter(t => t.status === 'failed').length;
+    const cancelledCount = transactions.filter(t => t.status === 'cancelled').length;
     
     doc.setFontSize(10);
     doc.setTextColor(60, 60, 60);
@@ -170,6 +171,10 @@ export default function DashboardPage() {
     doc.setFillColor(239, 68, 68);
     doc.circle(120, 110, 2, 'F');
     doc.text(`Failed: ${failedCount}`, 125, 111);
+    
+    doc.setFillColor(139, 92, 246);
+    doc.circle(165, 110, 2, 'F');
+    doc.text(`Cancelled: ${cancelledCount}`, 170, 111);
     
     const tableData = filteredTransactions.map(txn => [
       txn.reference_no,
@@ -200,14 +205,15 @@ export default function DashboardPage() {
         fillColor: [248, 250, 252],
       },
       columnStyles: {
-        0: { cellWidth: 35, halign: 'left' },
-        1: { cellWidth: 25, halign: 'center' },
-        2: { cellWidth: 20, halign: 'center' },
-        3: { cellWidth: 25, halign: 'center' },
-        4: { cellWidth: 20, halign: 'center' },
-        5: { cellWidth: 35, halign: 'right' },
+        0: { halign: 'left' },
+        1: { halign: 'center' },
+        2: { halign: 'center' },
+        3: { halign: 'center' },
+        4: { halign: 'center' },
+        5: { halign: 'right' },
       },
       margin: { left: 14, right: 14 },
+      tableWidth: pageWidth - 28,
       didParseCell: (data) => {
         if (data.column.index === 3 && data.section === 'body') {
           const status = data.cell.raw as string;
