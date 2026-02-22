@@ -21,37 +21,58 @@ export default function DashboardPage() {
   const { merchant, merchantLoading } = useAuth();
 
   useEffect(() => {
+    if (merchantLoading) return;
+    if (!merchant) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
     const fetchTransactions = async () => {
-      if (!merchant?.id) return
+      const { data, error: fetchError } = await supabase
+        .from('transactions')
+        .select('*')
+        .eq('merchant_id', merchant.id)
+        .order('created_at', { ascending: false })
+        .limit(50);
 
-      setLoading(true);
-      setError(null);
-
-      try {
-        const { data, error: fetchError } = await supabase
-          .from('transactions')
-          .select('*')
-          .eq('merchant_id', merchant.id)
-          .order('created_at', { ascending: false })
-          .limit(50);
-
-        if (fetchError) {
-          setError(fetchError.message);
-        } else {
-          setTransactions(data || []);
-        }
-      } catch {
-        setError("Failed to load transactions");
-      } finally {
-        setLoading(false);
+      if (fetchError) {
+        setError(fetchError.message);
+      } else {
+        setTransactions(data || []);
       }
+      setLoading(false);
     };
 
-    if (!merchantLoading && merchant) {
-      fetchTransactions();
-    } else if (!merchantLoading && !merchant) {
-      setLoading(false);
-    }
+    fetchTransactions();
+
+    const channel = supabase
+      .channel('transactions-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'transactions',
+          filter: `merchant_id=eq.${merchant.id}`
+        },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            setTransactions(prev => [payload.new as Transaction, ...prev].slice(0, 50));
+          } else if (payload.eventType === 'UPDATE') {
+            setTransactions(prev => prev.map(t => t.id === payload.new.id ? payload.new as Transaction : t));
+          } else if (payload.eventType === 'DELETE') {
+            setTransactions(prev => prev.filter(t => t.id !== payload.old.id));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [merchant, merchantLoading]);
 
   const filteredTransactions = transactions.filter(t => 
