@@ -1,16 +1,24 @@
 import { GlassCard } from "@/components/GlassCard";
 import { Logo } from "@/components/Logo";
-import { ArrowLeft, Lock, Mail } from "lucide-react";
+import { ArrowLeft, Lock, Mail, AlertCircle } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const { t } = useTranslation();
+  const { signIn, signUp, user, loading: authLoading } = useAuth();
+
+  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || "/dashboard";
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -19,15 +27,56 @@ export default function LoginPage() {
     }
   }, [location]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (user && !authLoading) {
+      navigate(from, { replace: true });
+    }
+  }, [user, authLoading, navigate, from]);
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     setLoading(true);
-    // Simulate login delay
-    setTimeout(() => {
+
+    try {
+      if (isSignUp) {
+        if (password !== confirmPassword) {
+          setError("Passwords do not match");
+          setLoading(false);
+          return;
+        }
+        const { error } = await signUp(email, password);
+        if (error) {
+          setError(error.message);
+        } else {
+          setError(null);
+          alert("Account created! Please check your email to verify your account.");
+          setIsSignUp(false);
+        }
+      } else {
+        const { error } = await signIn(email, password);
+        if (error) {
+          setError(error.message);
+        }
+      }
+    } catch (err) {
+      setError("An unexpected error occurred");
+    } finally {
       setLoading(false);
-      navigate("/dashboard");
-    }, 1500);
+    }
   };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#001a33] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (user) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-[#001a33] flex items-center justify-center p-6 relative overflow-hidden">
@@ -55,6 +104,13 @@ export default function LoginPage() {
             </p>
           </div>
 
+          {error && (
+            <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+              <span className="text-sm">{error}</span>
+            </div>
+          )}
+
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
               <label className="text-xs font-medium text-white/70 uppercase tracking-wider">{t("login.email_label")}</label>
@@ -63,6 +119,8 @@ export default function LoginPage() {
                 <input
                   type="email"
                   placeholder={t("login.email_placeholder")}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-12 pr-4 text-white placeholder:text-white/20 focus:outline-none focus:border-[#00c6ff]/50 focus:bg-white/10 transition-all"
                   required
                 />
@@ -76,8 +134,11 @@ export default function LoginPage() {
                 <input
                   type="password"
                   placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-12 pr-4 text-white placeholder:text-white/20 focus:outline-none focus:border-[#00c6ff]/50 focus:bg-white/10 transition-all"
                   required
+                  minLength={6}
                 />
               </div>
             </div>
@@ -90,8 +151,11 @@ export default function LoginPage() {
                   <input
                     type="password"
                     placeholder="••••••••"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
                     className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-12 pr-4 text-white placeholder:text-white/20 focus:outline-none focus:border-[#00c6ff]/50 focus:bg-white/10 transition-all"
                     required
+                    minLength={6}
                   />
                 </div>
               </div>
@@ -123,7 +187,10 @@ export default function LoginPage() {
               {isSignUp ? t("login.have_account") : t("login.no_account")}{" "}
               <button
                 type="button"
-                onClick={() => setIsSignUp(!isSignUp)}
+                onClick={() => {
+                  setIsSignUp(!isSignUp);
+                  setError(null);
+                }}
                 className="text-[#00c6ff] hover:underline font-medium"
               >
                 {isSignUp ? t("login.sign_in") : t("login.sign_up")}

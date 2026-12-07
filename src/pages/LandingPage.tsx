@@ -13,7 +13,7 @@ export default function LandingPage() {
   return (
     <div className={`min-h-screen bg-[#002b4d] relative overflow-hidden selection:bg-[#66CC33] selection:text-white ${isSinhala ? 'font-sinhala' : 'font-sans'}`}>
       <NetworkBackground />
-      
+
       {/* Background Gradients - Brightened for happy tone */}
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-[#0066FF] rounded-full blur-[120px] opacity-40 animate-pulse" />
@@ -48,18 +48,22 @@ export default function LandingPage() {
               {t("hero.description")}
             </p>
             <div className="flex flex-wrap gap-4">
-              <Link
-                to="/login?mode=signup"
+              <a
+                href="https://app.qr4pos.com/signup"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="px-8 py-4 rounded-2xl bg-gradient-to-r from-[#0066FF] to-[#00BBEE] text-white font-bold text-lg shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 hover:scale-105 transition-all flex items-center gap-2 animate-gradient"
               >
                 {t("hero.get_started")} <ArrowRight className="w-5 h-5" />
-              </Link>
-              <Link
-                to="/login"
+              </a>
+              <a
+                href="https://app.qr4pos.com"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="px-8 py-4 rounded-2xl bg-white/10 border border-white/20 text-white font-bold text-lg hover:bg-white/20 transition-all flex items-center gap-2 backdrop-blur-md"
               >
                 {t("login.sign_in")}
-              </Link>
+              </a>
               <button
                 onClick={() => document.getElementById('download')?.scrollIntoView({ behavior: 'smooth' })}
                 className="px-8 py-4 rounded-2xl bg-gradient-to-r from-[#66CC33] to-[#00AACC] text-white font-bold text-lg shadow-lg shadow-green-500/30 hover:shadow-green-500/50 hover:scale-105 transition-all flex items-center gap-2 animate-gradient"
@@ -76,29 +80,25 @@ export default function LandingPage() {
             className="relative"
           >
             {/* Abstract Phone/Device Representation */}
-            <GlassCard className="aspect-[4/5] max-w-md mx-auto relative flex items-center justify-center p-8 bg-gradient-to-br from-white/10 to-transparent">
-               <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/5 to-transparent opacity-50 pointer-events-none" />
-               
-               <div className="text-center space-y-6 relative z-10">
-                  <div className="w-24 h-24 mx-auto bg-white rounded-2xl flex items-center justify-center shadow-2xl">
-                    <div className="w-20 h-20 bg-black rounded-xl flex items-center justify-center">
-                        <div className="w-16 h-16 bg-white p-1">
-                             {/* QR Code Mock */}
-                             <div className="w-full h-full bg-black pattern-grid-lg" style={{ backgroundImage: 'radial-gradient(currentColor 1px, transparent 1px)', backgroundSize: '4px 4px' }}></div>
-                        </div>
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <div className="h-4 w-32 bg-white/20 rounded-full mx-auto animate-pulse" />
-                    <div className="h-8 w-48 bg-white/30 rounded-full mx-auto" />
-                  </div>
+            <GlassCard className="aspect-[4/5] max-w-lg mx-auto relative flex items-start justify-center p-8 bg-gradient-to-br from-white/10 to-transparent">
+              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/5 to-transparent opacity-50 pointer-events-none" />
 
-                  <div className="p-4 rounded-xl bg-[#66CC33]/20 border border-[#66CC33]/30 backdrop-blur-md">
-                    <p className="text-[#96e6a1] font-mono font-bold">{t("hero.payment_received")}</p>
-                    <p className="text-3xl font-bold text-white">LKR 150.00</p>
-                  </div>
-               </div>
+              <div className="text-center space-y-12 relative z-10">
+                <div className="relative group flex flex-col">
+                  <img
+                    src="/image.jpeg"
+                    alt="Landing Visual"
+                    className="w-full aspect-auto rounded-3xl shadow-2xl transform group-hover:scale-105 transition-transform duration-500 object-cover object-top"
+                    style={{ display: 'block', maxWidth: '100%', height: 'auto', margin: 0 }}
+                  />
+                  <div className="absolute inset-0 rounded-3xl bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
+                </div>
+
+                <div className="p-4 rounded-xl bg-[#66CC33]/20 border border-[#66CC33]/30 backdrop-blur-md">
+                  <p className="text-[#96e6a1] font-mono font-bold">{t("hero.payment_received")}</p>
+                  <p className="text-3xl font-bold text-white">LKR 150.00</p>
+                </div>
+              </div>
             </GlassCard>
           </motion.div>
         </div>
