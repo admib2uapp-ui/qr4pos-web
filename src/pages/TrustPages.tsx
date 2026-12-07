@@ -210,6 +210,11 @@ export function BlogPage() {
       title: "3% Card Machine vs 1% LankaQR: How Much Do Sri Lankan Shops Lose Every Year?",
       summary:
         "A breakdown of credit/debit card MDR fees vs LankaQR 1% charges, showing why Rs. 50,000 in monthly card sales costs Rs. 1,500 instead of Rs. 500.",
+      highlights: [
+        "Card terminals typically charge ~3% per swipe; LankaQR charges ~1%.",
+        "On Rs. 100,000 monthly sales you keep Rs. 2,000 extra every month (Rs. 24,000/year).",
+        "Works with FriMi, Solo, Genie, ComBank Q+, BOC SmartPay, People's Wave & any Sri Lankan bank app.",
+      ],
       link: "/pos",
       tag: "Savings Guide",
     },
@@ -217,6 +222,11 @@ export function BlogPage() {
       title: "How to Get Your Static LankaQR from People's Bank in ~1 Hour",
       summary:
         "Exact documents to carry to the bank branch and how our free LankaQR Concierge service eliminates delays for small shops.",
+      highlights: [
+        "Merchant settlement currently live with People's Bank (BOC & Commercial Bank rolling out next).",
+        "No registered Pvt Ltd required — sole proprietors and small counters can onboard via our Concierge.",
+        "Instant loud voice confirmation eliminates Rs. 500 vs Rs. 5,000 typing mistakes.",
+      ],
       link: "/retail",
       tag: "LankaQR Concierge",
     },
@@ -224,6 +234,11 @@ export function BlogPage() {
       title: "Stopping Fake Bank Transfer Slips for Sri Lankan Online & WhatsApp Sellers",
       summary:
         "Why asking customers for screenshots slows down parcel dispatch and how automated LankaQR verification fixes trust.",
+      highlights: [
+        "No sharing personal bank account numbers or checking mobile SMS alerts manually.",
+        "Customer scans your LankaQR, bank API confirms settlement in seconds, and you dispatch immediately.",
+        "Rs. 500/month with a full 2-month free trial to test on real COD and prepaid orders.",
+      ],
       link: "/online-sellers",
       tag: "Online Sellers",
     },
@@ -252,6 +267,11 @@ export function BlogPage() {
                 </span>
                 <h2 className="text-lg font-bold text-white leading-snug">{art.title}</h2>
                 <p className="text-sm text-white/75 leading-relaxed">{art.summary}</p>
+                <ul className="space-y-1.5 pt-2 border-t border-white/10 text-xs text-white/70 list-disc pl-4">
+                  {art.highlights.map((pt) => (
+                    <li key={pt}>{pt}</li>
+                  ))}
+                </ul>
               </div>
               <Link to={art.link} className="text-sm font-bold text-[#96e6a1] hover:underline">
                 Read guide & solution →

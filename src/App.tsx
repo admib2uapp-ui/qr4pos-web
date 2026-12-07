@@ -7,6 +7,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { UtmTracker } from "./lib/utm";
+import { SeoHead } from "./components/SeoHead";
 import DashboardPage from "./pages/DashboardPage";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
@@ -23,6 +24,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <SeoHead />
         <UtmTracker />
         <Routes>
           <Route path="/" element={<LandingPage />} />
