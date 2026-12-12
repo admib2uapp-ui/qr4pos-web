@@ -7,6 +7,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/context/AuthContext";
 import { supabase, Transaction } from "@/lib/supabase";
+import { SITE_CONFIG } from "@/lib/constants";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -218,7 +219,7 @@ export default function DashboardPage() {
 
   const handleHelpdeskShare = (e: React.MouseEvent, txn: Transaction) => {
     e.stopPropagation();
-    const helpdeskNumber = "94777123456";
+    const helpdeskNumber = SITE_CONFIG.whatsappNumber;
     const text = `Helpdesk Request: Issue with Transaction ${txn.reference_no}. Amount: LKR ${txn.amount}. Please assist.`;
     const url = `https://wa.me/${helpdeskNumber}?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank');
