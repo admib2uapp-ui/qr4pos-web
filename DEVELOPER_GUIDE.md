@@ -8,7 +8,7 @@ This guide provides instructions for developers to customize the QR POS Soundbox
 The main logo component is located at `src/components/Logo.tsx`.
 - **Current Implementation**: CSS-only styled component.
 - **To Replace**:
-  1. Import your SVG or Image file: `import logoSrc from "@/assets/logo.svg";`
+  1. Import your SVG or Image file: `import logoSrc from "@/assets/logo.svg";
   2. Replace the CSS structure in `Logo.tsx` with an `<img>` tag:
      ```tsx
      export function Logo({ className }: { className?: string }) {
